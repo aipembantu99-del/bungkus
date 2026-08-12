@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>🍱 Nasi Bungkus Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Georgia, serif;
+      background: #f7f3ee;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* HEADER */
+    #header {
+      background: #1a1a2e;
+      padding: 16px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 3px solid #e8a020;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .header-top .emoji { font-size: 24px; }
+    .header-title { color: #fff; font-weight: 700; font-size: 17px; }
+    .header-sub { color: #e8a020; font-size: 11px; margin-top: 2px; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .summary-card {
+      background: rgba(255,255,255,0.08);
+      border-radius: 9px;
+      padding: 7px 4px;
+      text-align: center;
+    }
+    .summary-val { font-weight: 800; font-size: 18px; }
+    .summary-val.small { font-size: 10px; }
+    .summary-label { font-size: 9px; color: rgba(255,255,255,0.45); margin-top: 1px; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      margin: 14px 14px 14px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: Georgia, serif;
+      background: transparent;
+      color: #999;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: #1a1a2e;
+      color: #e8a020;
+    }
+
+    /* CONTENT */
+    .content { padding: 0 14px; }
+
+    /* HINT */
+    .hint {
+      background: #fff8ed;
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      border: 1px solid #fde8c8;
+      font-size: 11px;
+      color: #b45309;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* TABEL CARD */
+    .tabel-card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+      border: 1px solid #e5e0d8;
+    }
+    .tabel-header {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr 1.6fr;
+      background: #1a1a2e;
+      padding: 10px 12px;
+      gap: 4px;
+    }
+    .tabel-header span {
+      color: #e8a020;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .tabel-header span:first-child { text-align: left; }
+    .tabel-header span:not(:first-child) { text-align: center; }
+
+    /* BARIS PENGANTAR */
+    .pengantar-row {
+      border-bottom: 1px solid #f0ebe3;
+      background: #fff;
+      transition: background 0.2s;
+    }
+    .pengantar-row.active { background: #fffdf9; }
+    .pengantar-row:last-child { border-bottom: none; }
+
+    .pengantar-label {
+      padding: 10px 12px 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pengantar-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #eee;
+      color: #aaa;
+      flex-shrink: 0;
+    }
+    .pengantar-num.active { background: #1a1a2e; color: #e8a020; }
+    .pengantar-name { font-size: 12px; font-weight: 700; color: #333; flex: 1; }
+    .edit-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      color: #bbb;
+    }
+    .badge {
+      font-size: 9px;
+      font-weight: 700;
+      border-radius: 5px;
+      padding: 2px 6px;
+      flex-shrink: 0;
+    }
+    .badge-sisa { background: #fef3c7; color: #d97706; }
+    .badge-habis { background: #d1fae5; color: #059669; }
+
+    .pengantar-inputs {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr 1.6fr;
+      padding: 4px 12px 12px;
+      align-items: center;
+      gap: 4px;
+    }
+    .pengantar-inputs .spacer {}
+    .input-col { text-align: center; }
+    .input-col input {
+      width: 100%;
+      text-align: center;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 18px;
+      font-weight: 800;
+      background: #fafafa;
+      outline: none;
+      font-family: Georgia, serif;
+      color: #1a1a2e;
+      -webkit-appearance: none;
+    }
+    .input-col input.datang-active { border-color: #1a1a2e; background: #eef2ff; }
+    .input-col input.sisa-active { border-color: #f59e0b; background: #fffbeb; color: #d97706; }
+    .input-col .sub { font-size: 8px; color: #bbb; margin-top: 1px; }
+
+    .auto-val {
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      background: #f5f5f5;
+      color: #ccc;
+    }
+    .auto-val.laku-active { background: #d1fae5; color: #059669; }
+    .auto-val.bayar-box {
+      font-size: 11px;
+      padding: 6px 4px;
+    }
+    .auto-val.bayar-active { background: #1a1a2e; color: #e8a020; }
+
+    /* TOTAL ROW */
+    .total-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr 1.6fr;
+      background: #1a1a2e;
+      padding: 12px;
+      gap: 4px;
+      align-items: center;
+    }
+    .total-row .total-label { color: #e8a020; font-weight: 800; font-size: 11px; }
+    .total-row span { text-align: center; font-weight: 800; font-size: 17px; }
+    .total-row span.bayar { font-size: 11px; color: #e8a020; }
+
+    /* RUMUS */
+    .rumus {
+      margin-top: 10px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px 14px;
+      border: 1px dashed #d0c8be;
+      font-size: 11px;
+      color: #888;
+    }
+
+    /* AKSI */
+    .aksi-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn-reset {
+      flex: 1;
+      padding: 13px;
+      border-radius: 13px;
+      border: 2px solid #ddd;
+      background: #fff;
+      color: #888;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: Georgia, serif;
+    }
+    .btn-simpan {
+      flex: 2;
+      padding: 13px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(90deg, #1a1a2e, #2d2d5e);
+      color: #e8a020;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      font-family: Georgia, serif;
+      box-shadow: 0 4px 16px rgba(26,26,46,0.3);
+    }
+    .saved-info {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 12px;
+      color: #059669;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* RIWAYAT */
+    .riwayat-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #bbb;
+      background: #fff;
+      border-radius: 16px;
+    }
+    .riwayat-card {
+      background: #fff;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      border: 1px solid #e5e0d8;
+    }
+    .riwayat-header {
+      background: #1a1a2e;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .riwayat-tanggal { color: #e8a020; font-weight: 800; font-size: 14px; }
+    .riwayat-jam { color: rgba(255,255,255,0.4); font-size: 10px; }
+    .riwayat-total { color: #34d399; font-weight: 800; font-size: 14px; text-align: right; }
+    .riwayat-sub { color: rgba(255,255,255,0.4); font-size: 10px; }
+    .riwayat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .riwayat-table th {
+      padding: 8px 10px;
+      font-size: 10px;
+      color: #888;
+      font-weight: 700;
+      text-transform: uppercase;
+      border-bottom: 1px solid #f0ebe3;
+      background: #f7f3ee;
+      font-family: Georgia, serif;
+    }
+    .riwayat-table th:first-child { text-align: left; }
+    .riwayat-table th:not(:first-child) { text-align: center; }
+    .riwayat-table td { padding: 9px 10px; border-bottom: 1px solid #f7f3ee; }
+    .riwayat-table td:first-child { font-weight: 700; color: #333; }
+    .riwayat-table td:not(:first-child) { text-align: center; }
+    .riwayat-table .tfoot td {
+      background: #f7f3ee;
+      border-top: 2px solid #e5e0d8;
+      font-weight: 800;
+      border-bottom: none;
+    }
+    .sisa-badge { color: #d97706; font-weight: 700; background: #fffbeb; border-radius: 6px; padding: 2px 8px; }
+    .no-sisa { color: #ccc; }
+
+    /* MODAL */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+    }
+    .modal-title { font-weight: 800; font-size: 16px; color: #1a1a2e; margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: #aaa; margin-bottom: 16px; }
+    .modal-input {
+      width: 100%;
+      border: 2px solid #1a1a2e;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+      font-family: Georgia, serif;
+      color: #1a1a2e;
+      margin-bottom: 16px;
+    }
+    .modal-btns { display: flex; gap: 10px; }
+    .btn-batal {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid #ddd;
+      background: #fff;
+      color: #888;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: Georgia, serif;
+    }
+    .btn-save-name {
+      flex: 2;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #1a1a2e;
+      color: #e8a020;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: Georgia, serif;
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 20px;
+      padding: 10px 20px;
+      font-size: 13px;
+      z-index: 999;
+      border: 1px solid #e8a020;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      display: none;
+      white-space: nowrap;
+    }
+    #toast.show { display: block; }
+
+    /* HIDDEN */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL EDIT NAMA -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Ubah Nama Pengantar</div>
+    <div class="modal-sub" id="modal-sub">Pengantar ke-1</div>
+    <input class="modal-input" id="modal-input" type="text" placeholder="Masukkan nama pengantar..." />
+    <div class="modal-btns">
+      <button class="btn-batal" onclick="closeModal()">Batal</button>
+      <button class="btn-save-name" onclick="saveName()">Simpan Nama</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="header-top">
+    <span class="emoji">🍱</span>
+    <div>
+      <div class="header-title">Nasi Bungkus Manager</div>
+      <div class="header-sub" id="header-sub"></div>
+    </div>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-val" id="sum-datang" style="color:#60a5fa">0</div>
+      <div class="summary-label">Datang</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-val" id="sum-laku" style="color:#34d399">0</div>
+      <div class="summary-label">Laku</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-val" id="sum-sisa" style="color:#fbbf24">0</div>
+      <div class="summary-label">Sisa</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-val small" id="sum-bayar" style="color:#e8a020">Rp 0</div>
+      <div class="summary-label">Bayar</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('hari-ini', this)">📝 Hari Ini</button>
+  <button class="tab-btn" onclick="switchTab('riwayat', this)">📅 Riwayat</button>
+</div>
+
+<!-- TAB HARI INI -->
+<div class="content" id="tab-hari-ini">
+  <div class="hint">✏️ Ketuk ikon pensil untuk mengganti nama pengantar</div>
+
+  <div class="tabel-card">
+    <div class="tabel-header">
+      <span>Pengantar</span>
+      <span>Datang</span>
+      <span>Sisa</span>
+      <span>Laku</span>
+      <span>Total Bayar</span>
+    </div>
+    <div id="pengantar-list"></div>
+    <div class="total-row">
+      <div class="total-label">TOTAL</div>
+      <span id="total-datang" style="color:#60a5fa">0</span>
+      <span id="total-sisa" style="color:#fbbf24">0</span>
+      <span id="total-laku" style="color:#34d399">0</span>
+      <span class="bayar" id="total-bayar">Rp 0</span>
+    </div>
+  </div>
+
+  <div class="rumus">
+    📐 <b>Rumus:</b> Laku = Datang − Sisa &nbsp;·&nbsp; Bayar = Laku × Rp 7.000
+  </div>
+
+  <div class="aksi-row">
+    <button class="btn-reset" onclick="resetForm()">🔄 Reset</button>
+    <button class="btn-simpan" onclick="simpanHariIni()">💾 Simpan Hari Ini</button>
+  </div>
+  <div class="saved-info" id="saved-info">✅ Data hari ini sudah tersimpan</div>
+</div>
+
+<!-- TAB RIWAYAT -->
+<div class="content hidden" id="tab-riwayat">
+  <div id="riwayat-list"></div>
+</div>
+
+<script>
+  const HARGA_BELI = 7000;
+  const DEFAULT_NAMES = ["Pengantar 1","Pengantar 2","Pengantar 3","Pengantar 4","Pengantar 5"];
+
+  function getTodayKey() {
+    return new Date().toLocaleDateString("id-ID");
+  }
+  function formatRp(n) {
+    return "Rp " + Number(n).toLocaleString("id-ID");
+  }
+
+  // Load data
+  let pengantarNames = JSON.parse(localStorage.getItem("pengantar_names") || "null") || [...DEFAULT_NAMES];
+  let rows = JSON.parse(localStorage.getItem("rows_" + getTodayKey()) || "null") || DEFAULT_NAMES.map(() => ({ datang: "", sisa: "" }));
+  let riwayat = JSON.parse(localStorage.getItem("riwayat") || "[]");
+  let editingIdx = null;
+
+  // Header tanggal
+  document.getElementById("header-sub").textContent = getTodayKey() + " · Harga beli " + formatRp(HARGA_BELI) + "/bungkus";
+
+  // ===== TOAST =====
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+  }
+
+  // ===== TAB =====
+  function switchTab(tabId, btn) {
+    document.getElementById("tab-hari-ini").classList.add("hidden");
+    document.getElementById("tab-riwayat").classList.add("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.remove("hidden");
+    btn.classList.add("active");
+    if (tabId === "riwayat") renderRiwayat();
+  }
+
+  // ===== KALKULASI =====
+  function calc(i) {
+    const datang = parseInt(rows[i].datang) || 0;
+    const sisa = parseInt(rows[i].sisa) || 0;
+    const laku = Math.max(0, datang - sisa);
+    const bayar = laku * HARGA_BELI;
+    return { datang, sisa, laku, bayar };
+  }
+
+  function updateTotals() {
+    let tD=0, tS=0, tL=0, tB=0;
+    for (let i = 0; i < 5; i++) {
+      const c = calc(i);
+      tD += c.datang; tS += c.sisa; tL += c.laku; tB += c.bayar;
+    }
+    document.getElementById("total-datang").textContent = tD;
+    document.getElementById("total-sisa").textContent = tS;
+    document.getElementById("total-laku").textContent = tL;
+    document.getElementById("total-bayar").textContent = formatRp(tB);
+    document.getElementById("sum-datang").textContent = tD;
+    document.getElementById("sum-laku").textContent = tL;
+    document.getElementById("sum-sisa").textContent = tS;
+    document.getElementById("sum-bayar").textContent = formatRp(tB);
+  }
+
+  function updateRowUI(i) {
+    const c = calc(i);
+    const inpD = document.getElementById("inp-datang-" + i);
+    const inpS = document.getElementById("inp-sisa-" + i);
+    const valLaku = document.getElementById("val-laku-" + i);
+    const valBayar = document.getElementById("val-bayar-" + i);
+    const row = document.getElementById("row-" + i);
+    const num = document.getElementById("num-" + i);
+    const badgeSisa = document.getElementById("badge-sisa-" + i);
+    const badgeHabis = document.getElementById("badge-habis-" + i);
+
+    // input datang
+    inpD.className = c.datang > 0 ? "datang-active" : "";
+    // input sisa
+    inpS.className = c.sisa > 0 ? "sisa-active" : "";
+    // laku
+    valLaku.className = "auto-val" + (c.laku > 0 ? " laku-active" : "");
+    valLaku.textContent = c.laku > 0 ? c.laku : "–";
+    // bayar
+    valBayar.className = "auto-val bayar-box" + (c.bayar > 0 ? " bayar-active" : "");
+    valBayar.textContent = c.bayar > 0 ? formatRp(c.bayar) : "–";
+    // row bg
+    row.className = "pengantar-row" + (c.datang > 0 ? " active" : "");
+    // num badge
+    num.className = "pengantar-num" + (c.datang > 0 ? " active" : "");
+    // badges
+    badgeSisa.style.display = c.sisa > 0 ? "inline" : "none";
+    badgeHabis.style.display = (c.datang > 0 && c.sisa === 0) ? "inline" : "none";
+
+    updateTotals();
+    localStorage.setItem("rows_" + getTodayKey(), JSON.stringify(rows));
+  }
+
+  // ===== RENDER PENGANTAR =====
+  function renderPengantarList() {
+    const container = document.getElementById("pengantar-list");
+    container.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const c = calc(i);
+      const div = document.createElement("div");
+      div.id = "row-" + i;
+      div.className = "pengantar-row" + (c.datang > 0 ? " active" : "");
+      div.innerHTML = `
+        <div class="pengantar-label">
+          <div class="pengantar-num${c.datang > 0 ? " active" : ""}" id="num-${i}">${i+1}</div>
+          <span class="pengantar-name" id="pname-${i}">${pengantarNames[i]}</span>
+          <button class="edit-btn" onclick="openModal(${i})">✏️</button>
+          <span class="badge badge-sisa" id="badge-sisa-${i}" style="display:${c.sisa > 0 ? 'inline':'none'}">ADA SISA</span>
+          <span class="badge badge-habis" id="badge-habis-${i}" style="display:${c.datang > 0 && c.sisa === 0 ? 'inline':'none'}">HABIS ✓</span>
+        </div>
+        <div class="pengantar-inputs">
+          <div class="spacer"></div>
+          <div class="input-col">
+            <input type="number" inputmode="numeric" placeholder="–" id="inp-datang-${i}"
+              class="${c.datang > 0 ? 'datang-active' : ''}"
+              value="${rows[i].datang}"
+              oninput="onInputChange(${i}, 'datang', this.value)" />
+            <div class="sub">bungkus</div>
+          </div>
+          <div class="input-col">
+            <input type="number" inputmode="numeric" placeholder="–" id="inp-sisa-${i}"
+              class="${c.sisa > 0 ? 'sisa-active' : ''}"
+              value="${rows[i].sisa}"
+              oninput="onInputChange(${i}, 'sisa', this.value)" />
+            <div class="sub">sisa</div>
+          </div>
+          <div class="input-col">
+            <div class="auto-val${c.laku > 0 ? ' laku-active':''}" id="val-laku-${i}">${c.laku > 0 ? c.laku : '–'}</div>
+            <div class="sub">laku</div>
+          </div>
+          <div class="input-col">
+            <div class="auto-val bayar-box${c.bayar > 0 ? ' bayar-active':''}" id="val-bayar-${i}">${c.bayar > 0 ? formatRp(c.bayar) : '–'}</div>
+            <div class="sub">bayar</div>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+    updateTotals();
+  }
+
+  function onInputChange(i, field, val) {
+    rows[i][field] = val;
+    updateRowUI(i);
+  }
+
+  // ===== MODAL =====
+  function openModal(i) {
+    editingIdx = i;
+    document.getElementById("modal-sub").textContent = "Pengantar ke-" + (i+1);
+    document.getElementById("modal-input").value = pengantarNames[i];
+    document.getElementById("modal-overlay").classList.add("show");
+    setTimeout(() => document.getElementById("modal-input").focus(), 100);
+  }
+  function closeModal() {
+    document.getElementById("modal-overlay").classList.remove("show");
+    editingIdx = null;
+  }
+  function saveName() {
+    const val = document.getElementById("modal-input").value.trim();
+    if (!val) return showToast("Nama tidak boleh kosong!");
+    pengantarNames[editingIdx] = val;
+    localStorage.setItem("pengantar_names", JSON.stringify(pengantarNames));
+    document.getElementById("pname-" + editingIdx).textContent = val;
+    closeModal();
+    showToast("✅ Nama pengantar diperbarui!");
+  }
+  // Enter key di modal
+  document.getElementById("modal-input").addEventListener("keydown", e => {
+    if (e.key === "Enter") saveName();
+  });
+  // Tap outside modal
+  document.getElementById("modal-overlay").addEventListener("click", function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ===== SIMPAN =====
+  function simpanHariIni() {
+    const computed = Array.from({length:5}, (_,i) => calc(i));
+    const totalDatang = computed.reduce((a,c) => a+c.datang, 0);
+    if (totalDatang === 0) return showToast("Isi data dulu sebelum menyimpan!");
+    const entry = {
+      tanggal: getTodayKey(),
+      jam: new Date().toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" }),
+      rows: rows.map((r,i) => ({ ...r, ...computed[i], pengantar: pengantarNames[i] })),
+      totalDatang,
+      totalSisa: computed.reduce((a,c) => a+c.sisa, 0),
+      totalLaku: computed.reduce((a,c) => a+c.laku, 0),
+      totalBayar: computed.reduce((a,c) => a+c.bayar, 0),
+    };
+    riwayat = [entry, ...riwayat.filter(r => r.tanggal !== getTodayKey())];
+    localStorage.setItem("riwayat", JSON.stringify(riwayat));
+    document.getElementById("saved-info").style.display = "block";
+    showToast("✅ Data berhasil disimpan!");
+  }
+
+  // ===== RESET =====
+  function resetForm() {
+    rows = DEFAULT_NAMES.map(() => ({ datang:"", sisa:"" }));
+    document.getElementById("saved-info").style.display = "none";
+    renderPengantarList();
+  }
+
+  // ===== RIWAYAT =====
+  function renderRiwayat() {
+    const container = document.getElementById("riwayat-list");
+    if (riwayat.length === 0) {
+      container.innerHTML = `<div class="riwayat-empty"><div style="font-size:48px">📅</div><div style="margin-top:10px">Belum ada riwayat tersimpan</div></div>`;
+      return;
+    }
+    container.innerHTML = riwayat.map(entry => {
+      const dataRows = entry.rows.filter(r => r.datang > 0).map(r => `
+        <tr>
+          <td>${r.pengantar}</td>
+          <td style="color:#1a1a2e;font-weight:700">${r.datang}</td>
+          <td>${r.sisa > 0 ? `<span class="sisa-badge">${r.sisa}</span>` : `<span class="no-sisa">–</span>`}</td>
+          <td style="color:#059669;font-weight:700">${r.laku}</td>
+          <td style="font-weight:800;font-size:12px">${formatRp(r.bayar)}</td>
+        </tr>
+      `).join("");
+      return `
+        <div class="riwayat-card">
+          <div class="riwayat-header">
+            <div>
+              <div class="riwayat-tanggal">${entry.tanggal}</div>
+              <div class="riwayat-jam">Disimpan jam ${entry.jam}</div>
+            </div>
+            <div>
+              <div class="riwayat-total">${formatRp(entry.totalBayar)}</div>
+              <div class="riwayat-sub">${entry.totalLaku} laku · ${entry.totalSisa} sisa</div>
+            </div>
+          </div>
+          <table class="riwayat-table">
+            <thead>
+              <tr>
+                <th>Pengantar</th><th>Datang</th><th>Sisa</th><th>Laku</th><th>Total Bayar</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dataRows}
+              <tr class="tfoot">
+                <td>TOTAL</td>
+                <td style="color:#60a5fa">${entry.totalDatang}</td>
+                <td style="color:#d97706">${entry.totalSisa}</td>
+                <td style="color:#059669">${entry.totalLaku}</td>
+                <td style="color:#e65c00;font-size:12px">${formatRp(entry.totalBayar)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ===== INIT =====
+  renderPengantarList();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
